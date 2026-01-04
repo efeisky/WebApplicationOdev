@@ -1,0 +1,219 @@
+﻿@model WebApplicationOdev.Models.ViewModels.CustomerPageVM
+
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+<div class="container mt-5">
+
+    <h2 class="mb-4">Randevularım</h2>
+
+    <!-- Bekleyen / Onaylanan Randevular -->
+    <div class="card mb-4 shadow-md border-1">
+        <div class="card-header fw-semibold">
+            Zamanı Gelmeyen Randevular
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th>Randevu Tarihi</th>
+                        <th>Saat</th>
+                        <th class="text-end">Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.PendingOrApproved.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                Bekleyen veya onaylanan randevu yok
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var a in Model.PendingOrApproved)
+                        {
+                            <tr>
+                                <td>@a.ServiceName</td>
+                                <td>@a.Date.ToString("dd.MM.yyyy")</td>
+                                <td>@a.Date.ToString("HH:mm")</td>
+                                <td class="text-end">
+                                    @if (a.isApproved == true)
+                                    {
+                                        <span class="badge bg-success">Onaylandı</span>
+                                    }
+                                    else if (a.isApproved == null)
+                                    {
+                                        <span class="badge bg-warning text-dark">Bekliyor</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tamamlanan Randevular -->
+    <div class="card mb-4 shadow-md border-1">
+        <div class="card-header fw-semibold">
+            Tamamlanan Randevular
+        </div>
+
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th>Randevu Tarihi</th>
+                        <th>Değerlendirme</th>
+                        <th class="text-end">Yorum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Completed.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                Tamamlanan randevu yok
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var a in Model.Completed)
+                        {
+                            var commentId = $"comment-{a.AppointmentId}";
+                            <tr>
+                                <td>@a.ServiceName</td>
+                                <td>@a.Date.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    @if (a.ReviewScore.HasValue)
+                                    {
+                                        <span class="badge bg-light text-dark border">
+                                            ⭐ @a.ReviewScore / 5
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="@Url.Action("Survey", "Appointment", new { id = a.AppointmentId })">
+                                            Değerlendir
+                                        </a>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (!string.IsNullOrWhiteSpace(a.ReviewComment))
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary toggle-comment"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#@commentId">
+                                            Yorumu Aç
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Yorum Yok</span>
+                                    }
+                                </td>
+                            </tr>
+
+                            @if (!string.IsNullOrWhiteSpace(a.ReviewComment))
+                            {
+                                <tr>
+                                    <td colspan="4" class="p-0 border-0">
+                                        <div class="collapse bg-light" id="@commentId">
+                                            <div class="p-3">
+                                                <small class="text-muted fw-semibold">
+                                                    Yorumum
+                                                </small>
+                                                <div class="fst-italic text-secondary mt-2">
+                                                    @a.ReviewComment
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- İptal Edilen Randevular -->
+    <div class="card mb-4 shadow-md border-1">
+        <div class="card-header fw-semibold">
+            İptal Edilen Randevular
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th>Randevu Tarihi</th>
+                        <th>Saat</th>
+                        <th class="text-end">Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Cancelled.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                İptal edilmiş randevu yok
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var a in Model.Cancelled)
+                        {
+                            <tr>
+                                <td>@a.ServiceName</td>
+                                <td>@a.Date.ToString("dd.MM.yyyy")</td>
+                                <td>@a.Date.ToString("HH:mm")</td>
+                                <td class="text-end">
+                                    <span class="badge bg-danger">İptal Edildi</span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ÇIKIŞ -->
+    <div class="text-end mt-4">
+        <form asp-controller="Auth" asp-action="Logout" method="post">
+            <button type="submit" class="btn btn-danger">Profilden Çıkış Yap</button>
+        </form>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".toggle-comment").forEach(button => {
+            const target = document.querySelector(button.dataset.bsTarget);
+            if (!target) return;
+
+            target.addEventListener("shown.bs.collapse", () => {
+                button.style.display = "none";
+            });
+
+            target.addEventListener("hidden.bs.collapse", () => {
+                button.style.display = "inline-block";
+            });
+        });
+    });
+</script>

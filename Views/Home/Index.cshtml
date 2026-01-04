@@ -1,0 +1,292 @@
+﻿@model WebApplicationOdev.Models.ViewModels.HomeIndexVm
+@{
+    ViewData["Title"] = "Kuaför Randevu";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-1 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+
+                    <h3 class="text-center mb-4">Randevu Oluştur</h3>
+
+                    <form id="appointmentForm">
+                        @Html.AntiForgeryToken()
+                        <!-- Ad Soyad -->
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label class="form-label">Ad*</label>
+                                <input type="text" id="firstName" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label class="form-label">Soyad*</label>
+                                <input type="text" id="lastName" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- Email / Telefon -->
+                        <div class="py-3">
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" id="email" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Telefon</label>
+                                <input type="tel" id="phone" class="form-control">
+                                <hr />
+                                <small class="text-muted">* Email veya telefon numarasından biri zorunludur</small>
+                                <hr/>
+                                <small class="text-muted">* Email girilmeden yapılan başvurular müşteri ekranında gözükmez ve durum bildirimi gelmez.</small>
+                            </div>
+                        </div>
+
+                        <!-- Servis -->
+                        <div class="mb-3">
+                            <label class="form-label">Servis</label>
+                            <select class="form-select" id="serviceSelect" required>
+                                <option value="">Seçiniz</option>
+                                @foreach (var service in Model.Services)
+                                {
+                                    <option value="@service.ServiceId" data-duration="@service.DurationMinutes">
+                                        @service.ServiceName - @service.Price₺ - @service.DurationMinutes dk
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Çalışan -->
+                        <div class="mb-3">
+                            <label class="form-label">Çalışan</label>
+                            <select class="form-select" id="employeeSelect" required>
+                                <option value="">Seçiniz</option>
+                                @foreach (var employee in Model.Employees)
+                                {
+                                    <option value="@employee.EmployeeId">@employee.FullName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Gün Seçimi -->
+                        <div class="mb-3">
+                            <label class="form-label">Gün</label>
+                            <div id="daySlots" class="d-flex flex-wrap gap-2"></div>
+                            <input type="hidden" id="selectedDate" required>
+                        </div>
+
+                        <!-- Saatler -->
+                        <div class="mb-3">
+                            <label class="form-label">Saat</label>
+                            <div id="timeSlots" class="border rounded-3 p-3 d-flex flex-wrap gap-2" style="min-height:120px; background:#f8f9fa"></div>
+                            <input type="hidden" id="selectedTime" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-dark w-100 rounded-pill mt-3">Randevu Oluştur</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Gün ve saat butonları */
+    #daySlots button, #timeSlots button {
+        min-width: 80px;
+        height: 40px;
+        text-align: center;
+        line-height: 1.2;
+        border-radius: 6px;
+        padding: 0.25rem 0.5rem;
+    }
+
+        #daySlots button.active,
+        #timeSlots button.active {
+            background-color: #0d6efd !important;
+            color: white !important;
+            border-color: #0d6efd !important;
+        }
+
+        #daySlots button:disabled,
+        #timeSlots button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #daySlots button:not(:disabled):hover,
+        #timeSlots button:not(:disabled):hover {
+            background-color: #111 !important;
+            color: white !important;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+    .spinner-border-sm {
+        width: 1rem;
+        height: 1rem;
+        border-width: 0.15em;
+        vertical-align: text-bottom;
+        margin-left: 5px;
+    }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(function() {
+        const employeeSelect = $('#employeeSelect');
+        const serviceSelect = $('#serviceSelect');
+        const daySlots = $('#daySlots');
+        const timeSlots = $('#timeSlots');
+        const selectedDateInput = $('#selectedDate');
+        const selectedTimeInput = $('#selectedTime');
+
+        function getSelectedServiceDuration() {
+            const selectedService = $('#serviceSelect option:selected');
+            return parseInt(selectedService.data('duration'));
+        }
+
+        // Form submit
+        $('#appointmentForm').submit(function(e) {
+            e.preventDefault();
+
+            const selectedService = $('#serviceSelect option:selected');
+            const serviceId = parseInt(selectedService.val());
+            const serviceDuration = getSelectedServiceDuration();
+            const email = $('#email').val().trim();
+            const phone = $('#phone').val().trim();
+            const firstName = $('#firstName').val().trim();
+            const lastName = $('#lastName').val().trim();
+            const selectedDate = selectedDateInput.val();
+            const selectedTime = selectedTimeInput.val();
+            const employeeCode = employeeSelect.val();
+
+            if (!serviceId || !serviceDuration) { alert("Servis seçiniz."); return; }
+            if (!email && !phone) { alert("Email veya Telefon girilmelidir."); return; }
+            if (!firstName || !lastName) { alert("Ad ve Soyad girilmelidir."); return; }
+            if (!employeeCode) { alert("Çalışan seçiniz."); return; }
+            if (!selectedDate) { alert("Gün seçiniz."); return; }
+            if (!selectedTime) { alert("Saat seçiniz."); return; }
+
+            const token = $('input[name="__RequestVerificationToken"]').val();
+            const submitButton = $(this).find('button[type="submit"]');
+            const spinner = $('<span class="spinner-border spinner-border-sm" role="status"></span>');
+            submitButton.append(spinner).prop('disabled', true);
+
+            fetch('@Url.Action("CreateAppointment", "Home")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({
+                    FirstName: firstName,
+                    LastName: lastName,
+                    Email: email || null,
+                    Phone: phone || null,
+                    EmployeeCode: employeeCode,
+                    ServiceDuration: serviceDuration,
+                    RequestedDate: selectedDate,
+                    RequestedTime: selectedTime,
+                    ServiceId: serviceId
+                })
+            })
+            .then(r => r.ok ? r.json() : r.text().then(t => { throw new Error(t); }))
+            .then(data => {
+                alert("Randevu oluşturuldu!");
+                location.reload();
+            })
+            .catch(err => {
+                console.error(err);
+                alert("Randevu oluşturulamadı.");
+            })
+            .finally(() => {
+                spinner.remove();
+                submitButton.prop('disabled', false);
+            });
+        });
+
+        // Gün butonları
+        employeeSelect.change(function() {
+            const employeeCode = $(this).val();
+            if (!employeeCode) return;
+
+            $.get('@Url.Action("GetEmployeeWorkingDays", "Home")', { employeeCode }, function(workingDays) {
+                daySlots.empty();
+                selectedDateInput.val('');
+                timeSlots.empty();
+                selectedTimeInput.val('');
+
+                const today = new Date();
+                for (let i = 0; i < 14; i++) {
+                    const day = new Date();
+                    day.setDate(today.getDate() + i);
+                    const jsDay = day.getDay();
+
+                    const btn = $('<button type="button" class="btn btn-sm"></button>');
+                    btn.text(day.toLocaleDateString('tr-TR', { weekday:'short', day:'numeric', month:'numeric' }));
+
+                    if (workingDays.includes(jsDay)) {
+                        btn.addClass('btn-dark');
+                        btn.click((function(d) {
+                            return function() {
+                                const spinner = $('<span class="spinner-border spinner-border-sm" role="status"></span>');
+                                $(this).append(spinner).prop('disabled', true);
+
+                                daySlots.find('button').removeClass('active');
+                                $(this).addClass('active');
+                                selectedDateInput.val(d.toISOString().split('T')[0]);
+
+                                loadAvailableTimes(() => {
+                                    spinner.remove();
+                                    $(this).prop('disabled', false);
+                                });
+                            }
+                        })(new Date(day)));
+                    } else {
+                        btn.addClass('btn-secondary').prop('disabled', true);
+                    }
+                    daySlots.append(btn);
+                }
+            }).fail(() => alert('Vardiya günleri alınamadı.'));
+        });
+
+        // Saat butonları
+        function loadAvailableTimes(callback) {
+            const employeeCode = employeeSelect.val();
+            const serviceDuration = getSelectedServiceDuration();
+            const date = selectedDateInput.val();
+            console.log(date)
+            if (!employeeCode || !serviceDuration || !date) { if(callback) callback(); return; }
+
+            $.get('@Url.Action("GetAvailableTimes", "Home")', { employeeCode, serviceDuration, date }, function(slots) {
+                timeSlots.empty();
+                selectedTimeInput.val('');
+
+                $.each(slots, function(i, slot) {
+                    const btn = $('<button type="button" class="btn btn-outline-dark btn-sm"></button>').text(slot);
+
+                    btn.click(function() {
+                        const spinner = $('<span class="spinner-border spinner-border-sm" role="status"></span>');
+                        $(this).append(spinner).prop('disabled', true);
+
+                        timeSlots.find('button').removeClass('active').removeClass('btn-dark').addClass('btn-outline-dark');
+                        $(this).addClass('active').removeClass('btn-outline-dark').addClass('btn-dark');
+                        selectedTimeInput.val(slot);
+
+                        spinner.remove();
+                        $(this).prop('disabled', false);
+                    });
+
+                    timeSlots.append(btn);
+                });
+
+                if(callback) callback();
+            }).fail(() => { alert('Uygun saatler alınamadı.'); if(callback) callback(); });
+        }
+
+        serviceSelect.change(() => loadAvailableTimes());
+        selectedDateInput.change(() => loadAvailableTimes());
+    });
+</script>

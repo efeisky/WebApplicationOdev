@@ -1,0 +1,132 @@
+﻿@{
+    ViewData["Title"] = "Kayıt Ol";
+}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+<div class="container d-flex justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="card shadow-sm border-1 rounded-4" style="max-width: 420px; width: 100%;">
+
+        <!-- CARD HEADER -->
+        <div class="card-header bg-dark text-white text-center rounded-top-4 py-3">
+            <h4 class="mb-0 fw-semibold">Kayıt Ol</h4>
+        </div>
+
+        <!-- CARD BODY -->
+        <div class="card-body p-4">
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@error.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <form method="post" asp-action="Register" asp-controller="Auth" id="registerForm">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">İsim</label>
+                    <input type="text"
+                           name="FirstName"
+                           class="form-control"
+                           placeholder="Adınız"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Soyisim</label>
+                    <input type="text"
+                           name="LastName"
+                           class="form-control"
+                           placeholder="Soyadınız"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">E-posta</label>
+                    <input type="email"
+                           name="Email"
+                           class="form-control"
+                           placeholder="Emailiniz"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Telefon <span class="text-muted">(İsteğe bağlı)</span>
+                    </label>
+                    <input type="tel"
+                           name="Phone"
+                           class="form-control"
+                           placeholder="05xx xxx xx xx" />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Şifre</label>
+
+                    <div class="input-group">
+                        <input type="password"
+                               name="Password"
+                               id="passwordInput"
+                               class="form-control"
+                               placeholder="Şifreniz"
+                               required />
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                onclick="togglePassword()">
+                            <i id="passwordIcon" class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                        id="registerBtn"
+                        class="btn btn-dark w-100 fw-semibold py-2 d-flex justify-content-center align-items-center gap-2">
+                    <span id="btnText">Kayıt Ol</span>
+                    <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                </button>
+            </form>
+
+        </div>
+
+        <!-- CARD FOOTER -->
+        <div class="card-footer text-center bg-light rounded-bottom-4">
+            <small class="text-muted">
+                Zaten hesabın var mı?
+                <a asp-action="Login" asp-controller="Auth" class="fw-semibold text-decoration-none">
+                    Giriş Yap
+                </a>
+            </small>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function togglePassword() {
+        const input = document.getElementById("passwordInput");
+        const icon = document.getElementById("passwordIcon");
+
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.replace("bi-eye", "bi-eye-slash");
+        } else {
+            input.type = "password";
+            icon.classList.replace("bi-eye-slash", "bi-eye");
+        }
+    }
+    const form = document.getElementById("registerForm");
+    const button = document.getElementById("registerBtn");
+    const spinner = document.getElementById("btnSpinner");
+    const text = document.getElementById("btnText");
+
+    form.addEventListener("submit", function () {
+        button.disabled = true;
+        spinner.classList.remove("d-none");
+        text.textContent = "Kaydediliyor...";
+    });
+</script>

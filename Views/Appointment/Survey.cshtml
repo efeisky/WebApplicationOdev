@@ -1,0 +1,195 @@
+﻿@{
+    var appointmentId = ViewData["AppointmentId"];
+    ViewData["Title"] = "Randevu Değerlendirme";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+@if (appointmentId != null)
+{
+    <div class="overlay">
+        <div class="survey-box text-center">
+            <h3 class="mb-3">Randevu Değerlendirme</h3>
+
+            <form id="surveyForm">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@appointmentId" />
+
+                <div class="rating-wrapper mb-4">
+                    <div class="rating-value">
+                        <span id="ratingDisplay">4.5</span> / 5.0
+                    </div>
+
+                    <input type="range"
+                           class="form-range custom-range"
+                           id="rating"
+                           min="0"
+                           max="5"
+                           step="0.1"
+                           value="4.5" />
+                </div>
+
+                <div class="mb-4">
+                    <textarea id="comment"
+                          class="form-control premium-textarea"
+                          rows="4"
+                          placeholder="Randevu hakkındaki görüşlerinizi yazabilirsiniz..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    Değerlendir
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 🔄 LOADING OVERLAY -->
+    <div id="loadingOverlay" class="loading-overlay d-none">
+        <div class="loading-box text-center">
+            <div class="spinner-border text-primary" role="status"></div>
+            <div class="mt-3 fw-semibold">Yükleniyor...</div>
+        </div>
+    </div>
+}
+else
+{
+    <p class="text-center mt-5">Randevu ID bulunamadı.</p>
+}
+
+<style>
+    .overlay {
+        position: fixed;
+        inset: 0;
+        background-image: url('/images/background.jpeg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        min-height: calc(100vh - 120px);
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .survey-box {
+        width: 420px;
+        background: #fff;
+        padding: 35px;
+        border-radius: 16px;
+        box-shadow: 0 15px 40px rgba(0,0,0,.15);
+    }
+
+    .rating-wrapper {
+        text-align: center;
+    }
+
+    .rating-value {
+        font-size: 2rem;
+        font-weight: 600;
+        color: #0d6efd;
+        margin-bottom: 10px;
+    }
+
+    .custom-range {
+        height: 6px;
+    }
+
+        .custom-range::-webkit-slider-thumb {
+            width: 20px;
+            height: 20px;
+            background: #0d6efd;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .custom-range::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #0d6efd;
+            border-radius: 50%;
+        }
+
+    .premium-textarea {
+        border-radius: 12px;
+        border: 1px solid #ddd;
+        padding: 14px;
+        font-size: 0.95rem;
+        resize: none;
+    }
+
+        .premium-textarea:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13,110,253,.15);
+        }
+
+    /* 🔒 LOADING */
+    .loading-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255,255,255,0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+    }
+
+    .loading-box {
+        background: #fff;
+        padding: 30px 40px;
+        border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    }
+</style>
+
+<script>
+    const form = document.getElementById('surveyForm');
+    const range = document.getElementById('rating');
+    const display = document.getElementById('ratingDisplay');
+    const loading = document.getElementById('loadingOverlay');
+
+    display.textContent = range.value;
+
+    range.addEventListener('input', () => {
+        display.textContent = parseFloat(range.value).toFixed(1);
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        loading.classList.remove('d-none');
+
+        const token = document.querySelector(
+            'input[name="__RequestVerificationToken"]'
+        ).value;
+
+        const payload = {
+            appointmentId: parseInt(
+                document.querySelector('input[name="id"]').value
+            ),
+            rating: parseFloat(range.value),
+            comment: document.getElementById('comment').value
+        };
+
+        try {
+            const response = await fetch('/Appointment/SubmitSurvey', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                window.location.href = '/Appointment/SurveySuccess';
+            } else {
+                loading.classList.add('d-none');
+                alert(await response.text());
+            }
+        } catch {
+            loading.classList.add('d-none');
+            alert('Bir hata oluştu.');
+        }
+    });
+</script>

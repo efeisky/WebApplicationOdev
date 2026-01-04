@@ -1,0 +1,604 @@
+﻿@model List<WebApplicationOdev.Models.Employee.EmployeeWithShift>
+@using System.Globalization
+
+@Html.AntiForgeryToken()
+@functions {
+    string FullDayName(int day)
+    {
+        var culture = new CultureInfo("tr-TR");
+        return culture.DateTimeFormat.GetDayName((DayOfWeek)(day % 7));
+    }
+}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+    .inactive {
+        opacity: .5;
+    }
+
+    .badge-day {
+        background: #0d6efd;
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+    }
+</style>
+
+<div class="card shadow-sm mt-4 border-1">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Çalışanlar</h5>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+            Çalışan Ekle
+        </button>
+    </div>
+
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Ad Soyad</th>
+                    <th>İletişim</th>
+                    <th>Pozisyon</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            Kayıtlı çalışan bulunamadı
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var emp in Model)
+                    {
+                        <!-- ANA SATIR -->
+                        <tr data-id="@emp.EmployeeId"
+                            data-name="@emp.EmployeeName"
+                            data-phone="@emp.EmployeePhone"
+                            data-email="@emp.EmployeeEmail"
+                            data-position="@emp.Profession"
+                            data-shifts='@Html.Raw(Json.Serialize(
+                                emp.WorkingDays.Select(x => new {
+                                    day = x.WorkingDay,
+                                    start = x.StartTime.ToString(@"hh\:mm"),
+                                    end = x.EndTime.ToString(@"hh\:mm")
+                                })
+                            ))' class="@(emp.IsActive ? "" : "inactive")">
+                            <td>@emp.EmployeeId</td>
+                            <td>@emp.EmployeeName</td>
+                            <td>
+                                @emp.EmployeePhone <br />
+                                <small class="text-muted">@emp.EmployeeEmail</small>
+                            </td>
+                            <td>@emp.Profession</td>
+                            <td>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           @(emp.IsActive ? "checked" : "")
+                                           onchange="toggleEmployeeStatus(this)">
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-warning"
+                                        onclick="openEditEmployee(this.closest('tr'))">
+                                    ✏️
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteEmployee(this.closest('tr'))">
+                                    🗑
+                                </button>
+                            </td>
+                        </tr>
+
+                        <!-- ALT SATIR (DETAY TABLO) -->
+                        <tr class="bg-light mb">
+                            <td colspan="7" class="p-0">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="table-secondary">
+                                        <tr>
+                                            <th style="width: 30%">Gün</th>
+                                            <th style="width: 35%">Başlangıç Saati</th>
+                                            <th style="width: 35%">Bitiş Saati</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var shift in emp.WorkingDays.OrderBy(x => x.WorkingDay))
+                                        {
+                                            <tr>
+                                                <td>@FullDayName(shift.WorkingDay)</td>
+                                                <td>@shift.StartTime.ToString(@"hh\:mm")</td>
+                                                <td>@shift.EndTime.ToString(@"hh\:mm")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ➕ ADD MODAL -->
+<div class="modal fade" id="addEmployeeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4">
+
+            <!-- HEADER -->
+            <div class="modal-header  bg-info-subtle">
+                <h5 class="fw-bold">Yeni Çalışan</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- BODY -->
+            <div class="modal-body row g-3">
+
+                <div class="col-md-6">
+                    <input id="addFirstName" class="form-control" placeholder="Ad" required>
+                </div>
+
+                <div class="col-md-6">
+                    <input id="addLastName" class="form-control" placeholder="Soyad" required>
+                </div>
+
+                <div class="col-md-6">
+                    <input id="addPassword" type="password" class="form-control" placeholder="Şifre" required>
+                </div>
+
+                <div class="col-md-6">
+                    <input id="addPosition" class="form-control" placeholder="Pozisyon" required>
+                </div>
+
+                <div class="col-md-6">
+                    <input id="addPhone" class="form-control" placeholder="Telefon" required>
+                </div>
+
+                <div class="col-md-6">
+                    <input id="addEmail" type="email" class="form-control" placeholder="E-posta" required>
+                </div>
+
+                <!-- ÇALIŞMA GÜNLERİ -->
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold mb-0">Çalışma Günleri</label>
+                        <button type="button" class="btn btn-sm btn-success" onclick="addDayRow()"><i class="bi bi-calendar-plus"></i></button>
+                    </div>
+
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-secondary">
+                            <tr>
+                                <th style="width:40%">Gün</th>
+                                <th style="width:25%">Başlangıç</th>
+                                <th style="width:25%">Bitiş</th>
+                                <th style="width:10%"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="dayTableBody"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button class="btn btn-primary" onclick="addEmployee()">Kaydet</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+<!-- ✏️ EDIT MODAL -->
+<div class="modal fade" id="editEmployeeModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4">
+
+            <div class="modal-header bg-warning-subtle">
+                <h5 class="fw-bold mb-0">Çalışanı Düzenle</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- KİŞİSEL -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Ad</label>
+                        <input id="editFirstName" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Soyad</label>
+                        <input id="editLastName" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Pozisyon</label>
+                        <input id="editPosition" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Telefon</label>
+                        <input id="editPhone" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">E-posta</label>
+                        <input id="editEmail" type="email" class="form-control">
+                    </div>
+                </div>
+
+                <!-- GÜNLER -->
+                <table class="table table-bordered text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Gün</th>
+                            <th>Başlangıç</th>
+                            <th>Bitiş</th>
+                            <th>Aktif</th>
+                        </tr>
+                    </thead>
+                    <tbody id="editDayTableBody">
+                        @for (int i = 1; i <= 7; i++)
+                        {
+                            <tr data-day="@i">
+                                <td class="fw-bold">@FullDayName(i)</td>
+                                <td><input type="time" class="form-control start"></td>
+                                <td><input type="time" class="form-control end"></td>
+                                <td>
+                                    <input type="checkbox" class="form-check-input active">
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                <button class="btn btn-warning px-4" onclick="saveEditEmployee()">Kaydet</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+    function getToken() {
+        return document.querySelector('input[name="__RequestVerificationToken"]').value;
+    }
+    function timeToMinutes(t) {
+        const [h, m] = t.split(":").map(Number);
+        return h * 60 + m;
+    }
+    let editingEmployeeId = null;
+
+    function openEditEmployee(row) {
+
+        editingEmployeeId = row.dataset.id;
+
+        /* KİŞİSEL */
+        const [first, ...last] = row.dataset.name.split(" ");
+        editFirstName.value = first;
+        editLastName.value  = last.join(" ");
+        editPhone.value     = row.dataset.phone;
+        editEmail.value     = row.dataset.email;
+        editPosition.value  = row.dataset.position;
+
+        /* TABLO RESET */
+        document.querySelectorAll("#editDayTableBody tr").forEach(tr => {
+            tr.querySelector(".start").value = "";
+            tr.querySelector(".end").value = "";
+            tr.querySelector(".active").checked = false;
+        });
+
+        /* SHIFT DOLDUR */
+        const shifts = JSON.parse(row.dataset.shifts || "[]");
+
+        shifts.forEach(s => {
+            const tr = document.querySelector(
+                `#editDayTableBody tr[data-day="${s.day}"]`
+            );
+
+            if (!tr) return;
+
+            tr.querySelector(".start").value = s.start;
+            tr.querySelector(".end").value   = s.end;
+            tr.querySelector(".active").checked = true;
+        });
+
+        bootstrap.Modal
+            .getOrCreateInstance(document.getElementById("editEmployeeModal"))
+            .show();
+    }
+
+    function toggleEmployeeStatus(cb) {
+        const row = cb.closest("tr");
+        const id = row.dataset.id;
+        const isActive = cb.checked;
+
+        if (!confirm("Durum değiştirilsin mi?")) {
+            cb.checked = !isActive;
+            return;
+        }
+
+        fetch('/Admin/ToggleEmployeeStatus', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({ employeeId: id, isActive })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) {
+                alert("İşlem başarısız");
+                cb.checked = !isActive;
+            } else {
+                row.classList.toggle("inactive", !isActive);
+            }
+        });
+    }
+
+    function deleteEmployee(row) {
+        if (!confirm("Bu çalışan silinsin mi?")) return;
+
+        fetch('/Admin/DeleteEmployee', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({ employeeId: row.dataset.id })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) {
+                location.reload();
+            } else {
+                alert(res.message);
+            }
+        });
+    }
+
+
+    function saveEditEmployee() {
+
+        if (!editingEmployeeId) return;
+        
+        const days = [];
+        let hasError = false;
+        let errorMessage = "";
+        
+        for (const tr of document.querySelectorAll("#editDayTableBody tr")) {
+
+            if (!tr.querySelector(".active").checked)
+                continue;
+
+            const day = tr.dataset.day;
+            const start = tr.querySelector(".start").value;
+            const end = tr.querySelector(".end").value;
+
+            if (!start || !end) {
+                alert("Seçili günlerde başlangıç ve bitiş saati zorunludur.");
+                return;
+            }
+
+            if (timeToMinutes(end) <= timeToMinutes(start)) {
+                alert("Bitiş saati başlangıçtan büyük olmalıdır.");
+                return;
+            }
+
+            days.push({ WorkingDay: day, StartTime: start, EndTime: end });
+        }
+        if (hasError) {
+            alert(errorMessage);
+            return;
+        }
+        if (days.length === 0) {
+            alert("En az bir çalışma günü seçmelisiniz.");
+            return;
+        }
+        console.log(JSON.stringify({
+                EmployeeId: editingEmployeeId,
+                FirstName: editFirstName.value.trim(),
+                LastName: editLastName.value.trim(),
+                Position: editPosition.value.trim(),
+                Phone: editPhone.value.trim(),
+                Email: editEmail.value.trim(),
+                days: days
+            }));
+        fetch('/Admin/EditEmployee', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({
+                EmployeeId: editingEmployeeId,
+                FirstName: editFirstName.value.trim(),
+                LastName: editLastName.value.trim(),
+                Position: editPosition.value.trim(),
+                Phone: editPhone.value.trim(),
+                Email: editEmail.value.trim(),
+                days: days
+            })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) {
+                location.reload();
+            } else {
+                alert(res.message ?? "Güncelleme başarısız");
+            }
+        });
+    }
+
+</script>
+<script>
+    const allDays = [
+        { id: 1, text: "Pazartesi" },
+        { id: 2, text: "Salı" },
+        { id: 3, text: "Çarşamba" },
+        { id: 4, text: "Perşembe" },
+        { id: 5, text: "Cuma" },
+        { id: 6, text: "Cumartesi" },
+        { id: 7, text: "Pazar" }
+    ];
+
+    function getSelectedDays() {
+        return Array.from(document.querySelectorAll(".day"))
+            .map(x => parseInt(x.value));
+    }
+
+    function refreshDayDropdowns() {
+        const selectedDays = getSelectedDays();
+
+        document.querySelectorAll(".day").forEach(select => {
+            const currentValue = parseInt(select.value);
+
+            select.innerHTML = "";
+
+            allDays.forEach(day => {
+                if (!selectedDays.includes(day.id) || day.id === currentValue) {
+                    const opt = document.createElement("option");
+                    opt.value = day.id;
+                    opt.textContent = day.text;
+                    if (day.id === currentValue) opt.selected = true;
+                    select.appendChild(opt);
+                }
+            });
+        });
+
+        // ➕ butonu kontrol et
+        document.querySelector(".btn-success").disabled = selectedDays.length >= 7;
+    }
+
+    function addDayRow() {
+        const tbody = document.getElementById("dayTableBody");
+
+        if (tbody.children.length >= 7) {
+            alert("En fazla 7 gün eklenebilir.");
+            return;
+        }
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>
+                <select class="form-select day"></select>
+            </td>
+            <td>
+                <input type="time" class="form-control start" required>
+            </td>
+            <td>
+                <input type="time" class="form-control end" required>
+            </td>
+            <td class="text-center">
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        title="Günü Sil">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+
+        row.querySelector(".day").addEventListener("change", refreshDayDropdowns);
+
+        row.querySelector(".btn-outline-danger").addEventListener("click", () => {
+            row.remove();
+            refreshDayDropdowns();
+        });
+
+        tbody.appendChild(row);
+        refreshDayDropdowns();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => addDayRow());
+    function addEmployee() {
+
+        if (!addFirstName.value.trim() ||
+            !addLastName.value.trim() ||
+            !addPassword.value.trim() ||
+            !addPosition.value.trim() ||
+            !addPhone.value.trim() ||
+            !addEmail.value.trim()) {
+
+            alert("Ad, soyad, şifre, pozisyon, telefon ve e-posta zorunludur.");
+            return;
+        }
+
+        const workingDays = [];
+        let hasError = false;
+
+        document.querySelectorAll("#dayTableBody tr").forEach((row, index) => {
+
+            const day = parseInt(row.querySelector(".day").value);
+            const start = row.querySelector(".start").value;
+            const end = row.querySelector(".end").value;
+
+            if (!start || !end) {
+                alert(`Satır ${index + 1}: Başlangıç ve bitiş saatleri boş olamaz.`);
+                hasError = true;
+                return;
+            }
+
+            if (timeToMinutes(start) >= timeToMinutes(end)) {
+                alert(`Satır ${index + 1}: Başlangıç saati, bitiş saatinden küçük olmalıdır.`);
+                hasError = true;
+                return;
+            }
+
+            workingDays.push({
+                workingDay: day,
+                startTime: start,
+                endTime: end
+            });
+        });
+
+        if (hasError) return;
+
+        if (workingDays.length === 0) {
+            alert("En az bir çalışma günü eklemelisiniz.");
+            return;
+        }
+
+        const dto = {
+            FirstName: addFirstName.value.trim(),
+            LastName: addLastName.value.trim(),
+            Password: addPassword.value,
+            Position: addPosition.value.trim(),
+            Phone: addPhone.value.trim(),
+            Email: addEmail.value.trim(),
+            Days: workingDays
+        };
+
+        fetch("/Admin/AddEmployee", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "RequestVerificationToken": getToken()
+            },
+            body: JSON.stringify(dto)
+        }).then(res => {
+            if (res.ok) {
+                location.reload();
+            } else {
+                alert("Kayıt sırasında hata oluştu.");
+            }
+        });
+    }
+</script>

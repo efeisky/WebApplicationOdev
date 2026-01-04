@@ -1,0 +1,207 @@
+﻿@model List<WebApplicationOdev.Models.Db_Models.Service>
+
+@Html.AntiForgeryToken()
+
+<div class="card shadow-sm mt-4 border-1">
+    <div class="d-flex justify-content-between align-items-center card-header">
+        <h5 class="mb-0 fw-bold">Hizmet Servisleri</h5>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+            Servis Ekle
+        </button>
+    </div>
+
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Hizmet Adı</th>
+                    <th>Süre</th>
+                    <th>Fiyat</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody id="serviceTableBody">
+                @if (Model == null || !Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            Kayıtlı servis bulunamadı
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var service in Model)
+                    {
+                        <tr data-id="@service.Id" class="@(service.IsActive ? "" : "inactive")">
+                            <td>@service.Id</td>
+                            <td>@service.ServiceName</td>
+                            <td>@service.ServiceDuration dk</td>
+                            <td>@service.ServicePrice TL</td>
+                            <td>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           @(service.IsActive ? "checked" : "")
+                                           onchange="toggleServiceStatus(this)">
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-warning"
+                                        onclick="openEditService(this.closest('tr'))">
+                                    ✏️
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteService(this.closest('tr'))">
+                                    🗑
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+<!-- ADD SERVICE MODAL -->
+<div class="modal fade" id="addServiceModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="fw-bold">Yeni Hizmet Servisi</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-3">
+                    <div class="col-md-6"><input type="text" class="form-control" id="serviceName" placeholder="Hizmet Adı"></div>
+                    <div class="col-md-3"><input type="number" class="form-control" id="serviceDuration" placeholder="Süre (dk)"></div>
+                    <div class="col-md-3"><input type="number" class="form-control" id="servicePrice" placeholder="Fiyat (₺)"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="button" class="btn btn-primary" onclick="addService()">Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- EDIT SERVICE MODAL -->
+<div class="modal fade" id="editServiceModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="fw-bold">Servisi Düzenle</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body row g-3">
+                    <input type="hidden" id="editServiceIndex">
+                    <div class="col-md-6"><input type="text" class="form-control" id="editServiceName" placeholder="Hizmet Adı"></div>
+                    <div class="col-md-3"><input type="number" class="form-control" id="editServiceDuration" placeholder="Süre (dk)"></div>
+                    <div class="col-md-3"><input type="number" class="form-control" id="editServicePrice" placeholder="Fiyat (₺)"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="button" class="btn btn-primary" onclick="updateService()">Kaydet</button>
+                </div>
+            </div>
+        </div>
+</div>
+
+<script>
+    function getToken() {
+        return document.querySelector('input[name="__RequestVerificationToken"]').value;
+    }
+
+    function toggleServiceStatus(checkbox) {
+        const row = checkbox.closest("tr");
+        const serviceId = row.dataset.id;
+        const isActive = checkbox.checked;
+
+        if (!confirm(isActive ? "Aktif edilsin mi?" : "Pasif edilsin mi?")) {
+            checkbox.checked = !isActive;
+            return;
+        }
+
+        fetch('/Admin/ToggleServiceStatus', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({ serviceId, isActive })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) {
+                checkbox.checked = !isActive;
+                alert("İşlem başarısız");
+            } else {
+                row.classList.toggle("inactive", !isActive);
+            }
+        });
+    }
+
+    function addService() {
+        fetch('/Admin/AddService', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({
+                serviceName: serviceName.value,
+                serviceDuration: serviceDuration.value,
+                servicePrice: servicePrice.value
+            })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) location.reload();
+            else alert(res.message);
+        });
+    }
+
+    function openEditService(row) {
+        editServiceIndex.value = row.dataset.id;
+        editServiceName.value = row.cells[1].innerText;
+        editServiceDuration.value = row.cells[2].innerText;
+        editServicePrice.value = row.cells[3].innerText;
+        new bootstrap.Modal(editServiceModal).show();
+    }
+
+    function updateService() {
+        fetch('/Admin/UpdateService', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({
+                id: editServiceIndex.value,
+                serviceName: editServiceName.value,
+                serviceDuration: editServiceDuration.value,
+                servicePrice: editServicePrice.value
+            })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) location.reload();
+            else alert("Güncelleme başarısız");
+        });
+    }
+
+    function deleteService(row) {
+        if (!confirm("Bu servisi silmek istiyor musunuz?")) return;
+
+        fetch('/Admin/DeleteService', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': getToken()
+            },
+            body: JSON.stringify({ ServiceId: row.dataset.id })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) row.remove();
+            else alert("Silme başarısız");
+        });
+    }
+</script>
